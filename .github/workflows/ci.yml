@@ -39,14 +39,24 @@ jobs:
         run: python -m unittest discover -s tests -v
         env:
           PYTHONPATH: src
-      - name: CLI smoke test
+      - name: CLI smoke - version and JSON report
         shell: bash
         run: |
+          set -euo pipefail
+          command -v mailward
           mailward --version
           mailward lint examples/example.com.snapshot.json --format json --out smoke.json
           python -c "import json; d=json.load(open('smoke.json', encoding='utf-8')); assert d['watermark']=='llnzfr' and d['verdict']=='OK'; print('verdict', d['verdict'], 'rules', d['rules_total'])"
+      - name: CLI smoke - Markdown report
+        shell: bash
+        run: |
+          set -euo pipefail
           mailward lint examples/example.com.snapshot.json --format markdown --out smoke.md
           test -s smoke.md
+      - name: CLI smoke - rules catalog
+        shell: bash
+        run: |
+          set -euo pipefail
           mailward rules --json > rules.json
           python -c "import json; r=json.load(open('rules.json', encoding='utf-8')); assert len(r) >= 50; print('rules', len(r))"
           rm -f smoke.json smoke.md rules.json
