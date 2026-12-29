@@ -1,0 +1,36 @@
+name: mailward
+description: Offline lint of SPF, DMARC and DKIM TXT records from a snapshot file. Fails on findings above the threshold.
+inputs:
+  snapshot:
+    description: Path to the TXT snapshot JSON file.
+    required: true
+  profile:
+    description: Rule profile (bis for RFC 9989 or legacy for RFC 7489).
+    required: false
+    default: bis
+  format:
+    description: Report format (text, json or markdown).
+    required: false
+    default: markdown
+  output:
+    description: Path for the report file.
+    required: false
+    default: mailward-report.md
+  fail-on:
+    description: Lowest severity that exits 1 (error, warning, info or none).
+    required: false
+    default: error
+runs:
+  using: composite
+  steps:
+    - name: Install mailward
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+    - name: Lint snapshot
+      shell: bash
+      run: |
+        mailward lint "${{ inputs.snapshot }}" --profile "${{ inputs.profile }}" \
+          --format "${{ inputs.format }}" --out "${{ inputs.output }}" --fail-on "${{ inputs.fail-on }}"
+        if [ -f "${{ inputs.output }}" ]; then
+          cat "${{ inputs.output }}" >> "$GITHUB_STEP_SUMMARY"
+        fi

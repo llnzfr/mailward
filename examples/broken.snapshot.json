@@ -1,0 +1,15 @@
+{
+  "domain": "broken.example",
+  "comment": "Synthetic snapshot with common mistakes, used to show the report format.",
+  "records": {
+    "broken.example": [
+      "v=spf1 a a a a a a a a a a ptr ip4:192.0.2.1 ?all ip4:198.51.100.1"
+    ],
+    "_dmarc.broken.example": [
+      "p=none; v=DMARC1; pct=50; adkim=q; rua=mailto:dmarc@broken.example,https://reports.broken.example"
+    ],
+    "mail._domainkey.broken.example": [
+      "k=rsa; v=DKIM1; t=y; h=sha1; k=rsa; p="
+    ]
+  }
+}

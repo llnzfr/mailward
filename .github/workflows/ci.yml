@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.11"
+          - os: ubuntu-latest
+            python: "3.12"
+          - os: ubuntu-latest
+            python: "3.13"
+          - os: ubuntu-latest
+            python: "3.14"
+          - os: windows-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install package
+        run: python -m pip install --upgrade pip && python -m pip install .
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+        env:
+          PYTHONPATH: src
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          mailward --version
+          mailward lint examples/example.com.snapshot.json --format json --out smoke.json
+          python -c "import json; d=json.load(open('smoke.json', encoding='utf-8')); assert d['watermark']=='llnzfr' and d['verdict']=='OK'; print('verdict', d['verdict'], 'rules', d['rules_total'])"
+          mailward lint examples/example.com.snapshot.json --format markdown --out smoke.md
+          test -s smoke.md
+          mailward rules --json > rules.json
+          python -c "import json; r=json.load(open('rules.json', encoding='utf-8')); assert len(r) >= 50; print('rules', len(r))"
+          rm -f smoke.json smoke.md rules.json
